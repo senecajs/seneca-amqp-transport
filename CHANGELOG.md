@@ -41,6 +41,7 @@ part of this release.
 * `CHANGELOG.md` is included in the package. Documentation reorganized
   into `docs/` (tutorial, how-to guides, reference, explanation) and
   updated for this release.
+* The repository has an `.nvmrc` that selects Node.js 24.
 
 ## [Unreleased](https://github.com/senecajs/seneca-amqp-transport/tree/HEAD)
 
