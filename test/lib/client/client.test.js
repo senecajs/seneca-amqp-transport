@@ -1,16 +1,9 @@
 'use strict';
 
-const { describe, it, before, after, afterEach } = require('../../shared');
+const { describe, it, before, after, afterEach, mock } = require('node:test');
+const assert = require('node:assert/strict');
 
 const Promise = require('bluebird');
-const chai = require('chai');
-const sinon = require('sinon');
-const DirtyChai = require('dirty-chai');
-const SinonChai = require('sinon-chai');
-
-chai.should();
-chai.use(SinonChai);
-chai.use(DirtyChai);
 
 // use the default options
 const DEFAULT_OPTIONS = require('../../../defaults').amqp;
@@ -35,7 +28,7 @@ describe('On client module', function() {
     options: DEFAULT_OPTIONS
   };
 
-  before(function(done) {
+  before(function(t, done) {
     // Wait for @seneca/transport to be registered
     seneca.ready(() => done());
   });
@@ -50,85 +43,85 @@ describe('On client module', function() {
     DEFAULT_OPTIONS.client.queues.id = 'foo';
 
     // Create spies for channel methods
-    sinon.spy(channel, 'assertQueue');
-    sinon.spy(channel, 'assertExchange');
-    sinon.spy(channel, 'consume');
-    sinon.spy(channel, 'publish');
-    sinon.spy(channel, 'prefetch');
-    sinon.spy(channel, 'on');
+    mock.method(channel, 'assertQueue');
+    mock.method(channel, 'assertExchange');
+    mock.method(channel, 'consume');
+    mock.method(channel, 'publish');
+    mock.method(channel, 'prefetch');
+    mock.method(channel, 'on');
   });
 
   afterEach(function() {
     // Reset the state of the stub functions
-    channel.assertQueue.resetHistory();
-    channel.assertExchange.resetHistory();
-    channel.consume.resetHistory();
-    channel.publish.resetHistory();
-    channel.prefetch.resetHistory();
-    channel.on.resetHistory();
+    channel.assertQueue.mock.resetCalls();
+    channel.assertExchange.mock.resetCalls();
+    channel.consume.mock.resetCalls();
+    channel.publish.mock.resetCalls();
+    channel.prefetch.mock.resetCalls();
+    channel.on.mock.resetCalls();
   });
 
   describe('the setup() function', function() {
     it('should return a Promise', function() {
-      client
-        .setup(seneca, options, Function.prototype)
-        .should.be.instanceof(Promise);
+      assert.ok(
+        client.setup(seneca, options, Function.prototype) instanceof Promise
+      );
     });
 
-    it('should resolve to a new Client instance', function(done) {
+    it('should resolve to a new Client instance', function(t, done) {
       client
         .setup(seneca, options, Function.prototype)
         .then(cl => {
-          cl.should.be.an('object');
-          cl.should.have.property('start');
+          assert.equal(Object.prototype.toString.call(cl), '[object Object]');
+          assert.ok('start' in cl);
         })
         .asCallback(done);
     });
 
-    it('should have started the new client', function(done) {
+    it('should have started the new client', function(t, done) {
       client
         .setup(seneca, options, Function.prototype)
-        .then(cl => cl.started.should.be.true())
+        .then(cl => assert.equal(cl.started, true))
         .asCallback(done);
     });
 
-    it('should set the prefetch value on the channel', function(done) {
+    it('should set the prefetch value on the channel', function(t, done) {
       client
         .setup(seneca, options, Function.prototype)
         .then(() => {
-          channel.prefetch.should.have.been.calledOnce();
-          channel.prefetch.should.have.been.calledWith(
-            DEFAULT_OPTIONS.client.channel.prefetch
+          assert.equal(channel.prefetch.mock.callCount(), 1);
+          assert.deepEqual(
+            channel.prefetch.mock.calls[0].arguments.slice(0, 1),
+            [DEFAULT_OPTIONS.client.channel.prefetch]
           );
         })
         .asCallback(done);
     });
 
-    it('should declare the exchange on the channel', function(done) {
+    it('should declare the exchange on the channel', function(t, done) {
       client
         .setup(seneca, options, Function.prototype)
         .then(() => {
           var ex = DEFAULT_OPTIONS.exchange;
-          channel.assertExchange.should.have.been.calledOnce();
-          channel.assertExchange.should.have.been.calledWith(
-            ex.name,
-            ex.type,
-            ex.options
+          assert.equal(channel.assertExchange.mock.callCount(), 1);
+          assert.deepEqual(
+            channel.assertExchange.mock.calls[0].arguments.slice(0, 3),
+            [ex.name, ex.type, ex.options]
           );
         })
         .asCallback(done);
     });
 
-    it('should declare the queue on the channel', function(done) {
+    it('should declare the queue on the channel', function(t, done) {
       client
         .setup(seneca, options, Function.prototype)
         .then(() => {
           var queueOptions = DEFAULT_OPTIONS.client.queues;
           var queueName = amqputil.resolveClientQueue(queueOptions);
-          channel.assertQueue.should.have.been.calledOnce();
-          channel.assertQueue.should.have.been.calledWith(
-            queueName,
-            queueOptions.options
+          assert.equal(channel.assertQueue.mock.callCount(), 1);
+          assert.deepEqual(
+            channel.assertQueue.mock.calls[0].arguments.slice(0, 2),
+            [queueName, queueOptions.options]
           );
         })
         .asCallback(done);

@@ -1,11 +1,7 @@
 'use strict';
 
-const { describe, it, before, after } = require('../test/shared');
-
-const chai = require('chai');
-const DirtyChai = require('dirty-chai');
-chai.should();
-chai.use(DirtyChai);
+const { describe, it, before, after } = require('node:test');
+const assert = require('node:assert/strict');
 
 const amqp = require('amqplib');
 // Matches docker-compose.yml (npm run services:up).
@@ -70,7 +66,7 @@ describe("A Seneca listener with type:'amqp'", function() {
       });
   });
 
-  before(function(done) {
+  before(function(t, done) {
     seneca.ready(() => done());
   });
 
@@ -85,20 +81,20 @@ describe("A Seneca listener with type:'amqp'", function() {
     seneca.close();
   });
 
-  it('should declare a new properly named queue in the broker', function(done) {
+  it('should declare a new properly named queue in the broker', function(t, done) {
     ch
       .checkQueue(QUEUE_NAME)
       .then(function(ok) {
-        ok.queue.should.eq(QUEUE_NAME);
+        assert.equal(ok.queue, QUEUE_NAME);
       })
       .then(() => done(), done);
   });
 
-  it('should declare an exchange in the broker', function(done) {
+  it('should declare an exchange in the broker', function(t, done) {
     ch.checkExchange(EXCHANGE_NAME).then(() => done(), done);
   });
 
-  it('should call the `add()` callback when a new message is published', function(done) {
+  it('should call the `add()` callback when a new message is published', function(t, done) {
     var message = {
       kind: 'act',
       time: { client_sent: Date.now() },
@@ -108,7 +104,7 @@ describe("A Seneca listener with type:'amqp'", function() {
 
     listener.add('cmd:test', function(payload, cb) {
       var received = seneca.util.clean(payload);
-      received.should.eql(message.act);
+      assert.deepEqual(received, message.act);
       cb(null, { ok: true });
       return done();
     });

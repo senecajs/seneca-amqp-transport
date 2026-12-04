@@ -86,8 +86,9 @@ changing action code. See [How the transport works](docs/explanation/how-it-work
 
 ## Contributing
 
-The [Senecajs org][11] encourages open participation. To run the tests you
-need Docker, and Node 24 or later:
+The [Senecajs org][11] encourages open participation. The tests use the
+Node.js test runner (`node:test`) with `node:assert/strict`. To run them
+you need Docker, and Node 24 or later (`.nvmrc` selects 24):
 
 ```sh
 npm install

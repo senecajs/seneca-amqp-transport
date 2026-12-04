@@ -1,16 +1,9 @@
 'use strict';
 
-const { describe, it, before, afterEach } = require('../../shared');
+const { describe, it, before, afterEach, mock } = require('node:test');
+const assert = require('node:assert/strict');
 
-const chai = require('chai');
-const sinon = require('sinon');
-const DirtyChai = require('dirty-chai');
-const SinonChai = require('sinon-chai');
 const Promise = require('bluebird');
-
-chai.should();
-chai.use(SinonChai);
-chai.use(DirtyChai);
 
 const deadLetter = require('../../../lib/common/dead-letter');
 const DEFAULT_OPTIONS = {
@@ -36,117 +29,115 @@ describe('On dead-letter module', function() {
 
   before(function() {
     // Create spies for channel methods
-    sinon.spy(channel, 'assertQueue');
-    sinon.spy(channel, 'assertExchange');
-    sinon.spy(channel, 'bindQueue');
+    mock.method(channel, 'assertQueue');
+    mock.method(channel, 'assertExchange');
+    mock.method(channel, 'bindQueue');
   });
 
   afterEach(function() {
     // Reset the state of the stub functions
-    channel.assertQueue.resetHistory();
-    channel.assertExchange.resetHistory();
-    channel.bindQueue.resetHistory();
+    channel.assertQueue.mock.resetCalls();
+    channel.assertExchange.mock.resetCalls();
+    channel.bindQueue.mock.resetCalls();
   });
 
   describe('the declareDeadLetter() function', function() {
     it('should return a Promise', function() {
-      deadLetter.declareDeadLetter().should.be.instanceof(Promise);
+      assert.ok(deadLetter.declareDeadLetter() instanceof Promise);
     });
 
-    it('should avoid any declarations if `options.queue` is not present', function(done) {
+    it('should avoid any declarations if `options.queue` is not present', function(t, done) {
       var options = {
         exchange: {}
       };
       deadLetter
         .declareDeadLetter(channel, options)
         .then(() => {
-          sinon.assert.notCalled(channel.assertQueue);
-          sinon.assert.notCalled(channel.assertExchange);
+          assert.equal(channel.assertQueue.mock.callCount(), 0);
+          assert.equal(channel.assertExchange.mock.callCount(), 0);
         })
         .asCallback(done);
     });
 
-    it('should avoid any declarations if `options.exchange` is not present', function(done) {
+    it('should avoid any declarations if `options.exchange` is not present', function(t, done) {
       var options = {
         queue: {}
       };
       deadLetter
         .declareDeadLetter(channel, options)
         .then(() => {
-          sinon.assert.notCalled(channel.assertQueue);
-          sinon.assert.notCalled(channel.assertExchange);
+          assert.equal(channel.assertQueue.mock.callCount(), 0);
+          assert.equal(channel.assertExchange.mock.callCount(), 0);
         })
         .asCallback(done);
     });
 
-    it('should avoid any declaration if `channel` is null', function(done) {
+    it('should avoid any declaration if `channel` is null', function(t, done) {
       deadLetter
         .declareDeadLetter(null, DEFAULT_OPTIONS)
         .then(() => {
-          sinon.assert.notCalled(channel.assertQueue);
-          sinon.assert.notCalled(channel.assertExchange);
+          assert.equal(channel.assertQueue.mock.callCount(), 0);
+          assert.equal(channel.assertExchange.mock.callCount(), 0);
         })
         .asCallback(done);
     });
 
-    it('should declare a dead letter exchange', function(done) {
+    it('should declare a dead letter exchange', function(t, done) {
       deadLetter
         .declareDeadLetter(channel, DEFAULT_OPTIONS)
         .then(() => {
           var opt = DEFAULT_OPTIONS.exchange;
-          sinon.assert.calledOnce(channel.assertExchange);
-          sinon.assert.calledWithExactly(
-            channel.assertExchange,
+          assert.equal(channel.assertExchange.mock.callCount(), 1);
+          assert.deepEqual(channel.assertExchange.mock.calls[0].arguments, [
             opt.name,
             opt.type,
             opt.options
-          );
+          ]);
         })
         .asCallback(done);
     });
 
-    it('should declare a dead letter queue', function(done) {
+    it('should declare a dead letter queue', function(t, done) {
       deadLetter
         .declareDeadLetter(channel, DEFAULT_OPTIONS)
         .then(() => {
           var opt = DEFAULT_OPTIONS.queue;
-          sinon.assert.calledOnce(channel.assertQueue);
-          sinon.assert.calledWithExactly(
-            channel.assertQueue,
+          assert.equal(channel.assertQueue.mock.callCount(), 1);
+          assert.deepEqual(channel.assertQueue.mock.calls[0].arguments, [
             opt.name,
             opt.options
-          );
+          ]);
         })
         .asCallback(done);
     });
 
-    it('should bind dead letter queue and exchange with "#" as routing key', function(done) {
+    it('should bind dead letter queue and exchange with "#" as routing key', function(t, done) {
       deadLetter
         .declareDeadLetter(channel, DEFAULT_OPTIONS)
         .then(() => {
-          sinon.assert.calledOnce(channel.bindQueue);
-          sinon.assert.calledWithExactly(
-            channel.bindQueue,
+          assert.equal(channel.bindQueue.mock.callCount(), 1);
+          assert.deepEqual(channel.bindQueue.mock.calls[0].arguments, [
             DEFAULT_OPTIONS.queue.name,
             DEFAULT_OPTIONS.exchange.name,
             '#'
-          );
+          ]);
         })
         .asCallback(done);
     });
 
-    it('should resolve to an object containing `dlq`, `dlx` and `rk` props', function(done) {
+    it('should resolve to an object containing `dlq`, `dlx` and `rk` props', function(t, done) {
       deadLetter
         .declareDeadLetter(channel, DEFAULT_OPTIONS)
         .then(dl => {
           // Match `dlq` property to `options.queue.name`
-          dl.should.have.property('dlq').and.equal(DEFAULT_OPTIONS.queue.name);
+          assert.ok('dlq' in dl);
+          assert.equal(dl.dlq, DEFAULT_OPTIONS.queue.name);
           // Match `dlx` property to `options.exchange.name`
-          dl.should.have
-            .property('dlx')
-            .and.equal(DEFAULT_OPTIONS.exchange.name);
+          assert.ok('dlx' in dl);
+          assert.equal(dl.dlx, DEFAULT_OPTIONS.exchange.name);
           // Match 'rk' property to '#'
-          dl.should.have.property('rk').and.equal('#');
+          assert.ok('rk' in dl);
+          assert.equal(dl.rk, '#');
         })
         .asCallback(done);
     });
