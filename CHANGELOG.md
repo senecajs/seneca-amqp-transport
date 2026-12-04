@@ -42,6 +42,16 @@ part of this release.
   into `docs/` (tutorial, how-to guides, reference, explanation) and
   updated for this release.
 * The repository has an `.nvmrc` that selects Node.js 24.
+* The tests use only `node:test` and `node:assert/strict`. The
+  mocha-style adapter (`test/shared.js`), chai, chai-json-schema,
+  dirty-chai, sinon and sinon-chai are removed. Spies and stubs are
+  `mock.fn` and `mock.method` of `node:test`, and each sinon check
+  (`calledOnce`, `calledWith`, `calledWithExactly` and the matchers) is
+  the same check on the recorded calls. The JSON schema of the default
+  options (`test/defaults.schema.json`) is now a table of the required
+  paths and their types in `test/defaults.test.js`. Tests and hooks keep
+  their 10 second timeout, as `--test-timeout=10000`. The 71 unit tests
+  and 8 e2e tests are the same.
 
 ## [Unreleased](https://github.com/senecajs/seneca-amqp-transport/tree/HEAD)
 

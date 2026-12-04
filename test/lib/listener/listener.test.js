@@ -1,15 +1,9 @@
 'use strict';
 
-const { describe, it, before, after, afterEach } = require('../../shared');
+const { describe, it, before, after, afterEach, mock } = require('node:test');
+const assert = require('node:assert/strict');
 
 const Promise = require('bluebird');
-const chai = require('chai');
-const DirtyChai = require('dirty-chai');
-const sinon = require('sinon');
-const SinonChai = require('sinon-chai');
-chai.should();
-chai.use(SinonChai);
-chai.use(DirtyChai);
 
 const DEFAULT_OPTIONS = require('../../../defaults').amqp;
 const amqputil = require('../../../lib/listener/listener-util');
@@ -48,13 +42,13 @@ describe('On listener module', function() {
     DEFAULT_OPTIONS.pin = 'role:entity,cmd:create';
 
     // Create spies for channel methods
-    sinon.spy(channel, 'assertQueue');
-    sinon.spy(channel, 'assertExchange');
-    sinon.spy(channel, 'prefetch');
-    sinon.spy(channel, 'bindQueue');
+    mock.method(channel, 'assertQueue');
+    mock.method(channel, 'assertExchange');
+    mock.method(channel, 'prefetch');
+    mock.method(channel, 'bindQueue');
   });
 
-  before(function(done) {
+  before(function(t, done) {
     seneca.ready(() => done());
   });
 
@@ -65,65 +59,65 @@ describe('On listener module', function() {
   describe('the setup() function', function() {
     afterEach(function() {
       // Reset the state of the stub functions
-      channel.assertQueue.resetHistory();
-      channel.assertExchange.resetHistory();
-      channel.prefetch.resetHistory();
-      channel.bindQueue.resetHistory();
+      channel.assertQueue.mock.resetCalls();
+      channel.assertExchange.mock.resetCalls();
+      channel.prefetch.mock.resetCalls();
+      channel.bindQueue.mock.resetCalls();
     });
 
     it('should return a Promise', function() {
-      listener
-        .setup(seneca, options, Function.prototype)
-        .should.be.instanceof(Promise);
+      assert.ok(
+        listener.setup(seneca, options, Function.prototype) instanceof Promise
+      );
     });
 
-    it('should resolve to a new Listener instance', function(done) {
+    it('should resolve to a new Listener instance', function(t, done) {
       listener
         .setup(seneca, options, Function.prototype)
         .then(li => {
-          li.should.be.an('object');
-          li.should.have.property('listen');
+          assert.equal(Object.prototype.toString.call(li), '[object Object]');
+          assert.ok('listen' in li);
         })
         .asCallback(done);
     });
 
-    it('should have started the new listener', function(done) {
+    it('should have started the new listener', function(t, done) {
       listener
         .setup(seneca, options, Function.prototype)
         .then(li => {
-          li.started.should.be.true();
+          assert.equal(li.started, true);
         })
         .asCallback(done);
     });
 
-    it('should set the prefetch value on the channel', function(done) {
+    it('should set the prefetch value on the channel', function(t, done) {
       listener
         .setup(seneca, options, Function.prototype)
         .then(() => {
-          channel.prefetch.should.have.been.calledOnce();
-          channel.prefetch.should.have.been.calledWith(
-            DEFAULT_OPTIONS.listener.channel.prefetch
+          assert.equal(channel.prefetch.mock.callCount(), 1);
+          assert.deepEqual(
+            channel.prefetch.mock.calls[0].arguments.slice(0, 1),
+            [DEFAULT_OPTIONS.listener.channel.prefetch]
           );
         })
         .asCallback(done);
     });
 
-    it('should declare the exchange on the channel', function(done) {
+    it('should declare the exchange on the channel', function(t, done) {
       listener
         .setup(seneca, options, Function.prototype)
         .then(() => {
           var ex = DEFAULT_OPTIONS.exchange;
-          channel.assertExchange.should.have.been.calledOnce();
-          channel.assertExchange.should.have.been.calledWith(
-            ex.name,
-            ex.type,
-            ex.options
+          assert.equal(channel.assertExchange.mock.callCount(), 1);
+          assert.deepEqual(
+            channel.assertExchange.mock.calls[0].arguments.slice(0, 3),
+            [ex.name, ex.type, ex.options]
           );
         })
         .asCallback(done);
     });
 
-    it('should declare the queue on the channel', function(done) {
+    it('should declare the queue on the channel', function(t, done) {
       listener
         .setup(seneca, options, Function.prototype)
         .then(() => {
@@ -135,16 +129,16 @@ describe('On listener module', function() {
             },
             queueOptions
           );
-          channel.assertQueue.should.have.been.calledOnce();
-          channel.assertQueue.should.have.been.calledWith(
-            queueName,
-            queueOptions.options
+          assert.equal(channel.assertQueue.mock.callCount(), 1);
+          assert.deepEqual(
+            channel.assertQueue.mock.calls[0].arguments.slice(0, 2),
+            [queueName, queueOptions.options]
           );
         })
         .asCallback(done);
     });
 
-    it('should bind the queue to the exchange', function(done) {
+    it('should bind the queue to the exchange', function(t, done) {
       listener
         .setup(seneca, options, Function.prototype)
         .then(() => {
@@ -156,10 +150,10 @@ describe('On listener module', function() {
             },
             queueOptions
           );
-          channel.bindQueue.should.have.been.calledOnce();
-          channel.bindQueue.should.have.been.calledWith(
-            queueName,
-            DEFAULT_OPTIONS.exchange.name
+          assert.equal(channel.bindQueue.mock.callCount(), 1);
+          assert.deepEqual(
+            channel.bindQueue.mock.calls[0].arguments.slice(0, 2),
+            [queueName, DEFAULT_OPTIONS.exchange.name]
           );
         })
         .asCallback(done);

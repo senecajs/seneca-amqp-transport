@@ -1,9 +1,7 @@
 'use strict';
 
-const { describe, it } = require('../../shared');
-
-const chai = require('chai');
-chai.should();
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
 
 const amqputil = require('../../../lib/client/client-util');
 
@@ -21,13 +19,13 @@ describe('On client-util module', function() {
       };
 
       var queue = amqputil.resolveClientQueue(options);
-      queue.should.equal('secret_id');
+      assert.equal(queue, 'secret_id');
     });
 
     it('should use no prefix or separator if no options are provided', function() {
       var queue = amqputil.resolveClientQueue();
       // queue name should contain no prefix or separator
-      queue.should.match(/^[A-F0-9]+$/i);
+      assert.match(queue, /^[A-F0-9]+$/i);
     });
 
     it('should use custom prefix and default separator', function() {
@@ -36,7 +34,7 @@ describe('On client-util module', function() {
       };
 
       var queue = amqputil.resolveClientQueue(options);
-      queue.should.contain('seneca.');
+      assert.ok(queue.includes('seneca.'));
     });
 
     it('should not use custom separator if no prefix is provided', function() {
@@ -45,7 +43,7 @@ describe('On client-util module', function() {
       };
 
       var queue = amqputil.resolveClientQueue(options);
-      queue.should.not.contain('|');
+      assert.ok(!queue.includes('|'));
     });
 
     it('should use custom prefix and custom separator', function() {
@@ -55,7 +53,7 @@ describe('On client-util module', function() {
       };
 
       var queue = amqputil.resolveClientQueue(options);
-      queue.should.contain('seneca|');
+      assert.ok(queue.includes('seneca|'));
     });
   });
 
@@ -71,7 +69,7 @@ describe('On client-util module', function() {
       };
 
       var topic = amqputil.resolveClientTopic(options);
-      topic.should.contain('role.');
+      assert.ok(topic.includes('role.'));
     });
 
     it('should read the pattern from the meta argument', function() {
@@ -79,7 +77,7 @@ describe('On client-util module', function() {
         { role: 'create', cmd: 'user' },
         { pattern: 'cmd:user,role:create' }
       );
-      topic.should.equal('cmd.user.role.create');
+      assert.equal(topic, 'cmd.user.role.create');
     });
   });
 });

@@ -2,7 +2,6 @@
   "extends": ["eslint:recommended", "plugin:prettier/recommended"],
   "env": {
     "node": true,
-    "mocha": true,
     "es6": true
   },
   "rules": {

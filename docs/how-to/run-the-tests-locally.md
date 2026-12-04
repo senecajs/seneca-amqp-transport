@@ -37,8 +37,11 @@ the same way CI does.
 
    `npm test` runs `test:unit` (`node --test 'test/**/*.test.js'`, no
    broker needed) and then `test:e2e` (`node --test 'e2e/**/*.e2e.js'`,
-   needs the broker). `npm run coverage` runs the unit tests with
-   `--experimental-test-coverage`.
+   one file at a time, needs the broker). Each test and hook has a 10
+   second timeout (`--test-timeout=10000`). The tests use
+   `node:assert/strict`, and the spies and stubs of `node:test`
+   (`mock.fn` and `mock.method`). `npm run coverage` runs the unit
+   tests with `--experimental-test-coverage`.
 
 4. Stop RabbitMQ and remove its volumes:
 

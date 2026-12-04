@@ -1,37 +1,45 @@
 'use strict';
 
-const { describe, it, before, afterEach } = require('../../shared');
+const { describe, it, before, afterEach, mock } = require('node:test');
+const assert = require('node:assert/strict');
 
 const Promise = require('bluebird');
-const chai = require('chai');
-const sinon = require('sinon');
-const DirtyChai = require('dirty-chai');
-const SinonChai = require('sinon-chai');
-
-chai.should();
-chai.use(SinonChai);
-chai.use(DirtyChai);
 
 const Publisher = require('../../../lib/client/publisher');
 
 const CORRELATION_ID = 'bf6c362d-ca8b-4fa6-b052-2bb462e1b7b5';
 const EXCHANGE = 'seneca.topic';
 
+// The fourth argument of channel#publish: defined, with the given
+// property (own or inherited) deep equal to the given value.
+function assertPublishOption(args, name, value) {
+  assert.ok(args.length >= 4);
+  assert.equal(typeof args[0], 'string');
+  assert.equal(typeof args[1], 'string');
+  assert.ok(args[2] !== null && args[2] !== undefined);
+  assert.ok(args[3] !== null && args[3] !== undefined);
+  assert.ok(name in args[3]);
+  assert.deepEqual(args[3][name], value);
+}
+
 describe('On publisher module', function() {
   describe('the factory function', function() {
     it('should be a function', function() {
-      Publisher.should.be.a('function');
+      assert.equal(typeof Publisher, 'function');
     });
 
     it('should create a new Publisher', function() {
       const pub = Publisher({});
-      pub.should.be.an('object');
-      pub.should.have.property('publish').that.is.a('function');
-      pub.should.have.property('awaitReply').that.is.a('function');
+      assert.equal(Object.prototype.toString.call(pub), '[object Object]');
+      assert.equal(typeof pub.publish, 'function');
+      assert.equal(typeof pub.awaitReply, 'function');
     });
 
     it('should throw if no channel is provided', function() {
-      Publisher.should.throw(TypeError, /provided/);
+      assert.throws(
+        () => Publisher(),
+        err => err instanceof TypeError && /provided/.test(err.message)
+      );
     });
   });
 
@@ -42,12 +50,12 @@ describe('On publisher module', function() {
 
     before(function() {
       // Create spies for channel methods
-      sinon.spy(channel, 'publish');
+      mock.method(channel, 'publish');
     });
 
     afterEach(function() {
       // Reset the state of the stub functions
-      channel.publish.resetHistory();
+      channel.publish.mock.resetCalls();
     });
 
     const message = JSON.stringify({ foo: 'bar' });
@@ -57,65 +65,65 @@ describe('On publisher module', function() {
       const pub = Publisher(channel);
       pub.publish(message, EXCHANGE, rk);
 
-      channel.publish.should.have.been.calledOnce();
-      channel.publish.should.have.been.calledWith(
-        sinon.match.string,
-        sinon.match.string,
-        Buffer.from(message)
-      );
+      assert.equal(channel.publish.mock.callCount(), 1);
+      const args = channel.publish.mock.calls[0].arguments;
+      assert.ok(args.length >= 3);
+      assert.equal(typeof args[0], 'string');
+      assert.equal(typeof args[1], 'string');
+      assert.deepEqual(args[2], Buffer.from(message));
     });
 
     it('should publish to the given exchange and routing key', function() {
       const pub = Publisher(channel);
       pub.publish(message, EXCHANGE, rk);
 
-      channel.publish.should.have.been.calledOnce();
-      channel.publish.should.have.been.calledWith(EXCHANGE, rk);
+      assert.equal(channel.publish.mock.callCount(), 1);
+      assert.deepEqual(channel.publish.mock.calls[0].arguments.slice(0, 2), [
+        EXCHANGE,
+        rk
+      ]);
     });
 
-    it('should set the `replyTo` option', function(done) {
+    it('should set the `replyTo` option', function(t, done) {
       const pub = Publisher(channel, { replyQueue: 'reply.queue' });
       pub
         .publish(message, EXCHANGE, rk)
         .then(function() {
-          channel.publish.should.have.been.calledOnce();
-          channel.publish.should.have.been.calledWith(
-            sinon.match.string,
-            sinon.match.string,
-            sinon.match.defined,
-            sinon.match.has('replyTo', 'reply.queue')
+          assert.equal(channel.publish.mock.callCount(), 1);
+          assertPublishOption(
+            channel.publish.mock.calls[0].arguments,
+            'replyTo',
+            'reply.queue'
           );
         })
         .asCallback(done);
     });
 
-    it('should set the `correlationId` option', function(done) {
+    it('should set the `correlationId` option', function(t, done) {
       const pub = Publisher(channel, { correlationId: CORRELATION_ID });
       pub
         .publish(message, EXCHANGE, rk)
         .then(function() {
-          channel.publish.should.have.been.calledOnce();
-          channel.publish.should.have.been.calledWith(
-            sinon.match.string,
-            sinon.match.string,
-            sinon.match.defined,
-            sinon.match.has('correlationId', CORRELATION_ID)
+          assert.equal(channel.publish.mock.callCount(), 1);
+          assertPublishOption(
+            channel.publish.mock.calls[0].arguments,
+            'correlationId',
+            CORRELATION_ID
           );
         })
         .asCallback(done);
     });
 
-    it('should set channel#publish options', function(done) {
+    it('should set channel#publish options', function(t, done) {
       const pub = Publisher(channel, { correlationId: CORRELATION_ID });
       pub
         .publish(message, EXCHANGE, rk, { persistent: true })
         .then(function() {
-          channel.publish.should.have.been.calledOnce();
-          channel.publish.should.have.been.calledWith(
-            sinon.match.string,
-            sinon.match.string,
-            sinon.match.defined,
-            sinon.match.has('persistent', true)
+          assert.equal(channel.publish.mock.callCount(), 1);
+          assertPublishOption(
+            channel.publish.mock.calls[0].arguments,
+            'persistent',
+            true
           );
         })
         .asCallback(done);
@@ -129,30 +137,30 @@ describe('On publisher module', function() {
 
     before(function() {
       // Create spies for channel methods
-      sinon.spy(channel, 'consume');
+      mock.method(channel, 'consume');
     });
 
     afterEach(function() {
       // Reset the state of the stub functions
-      channel.consume.resetHistory();
+      channel.consume.mock.resetCalls();
     });
 
     it('should return a Promise', function() {
       const pub = Publisher(channel);
-      pub.awaitReply().should.be.instanceof(Promise);
+      assert.ok(pub.awaitReply() instanceof Promise);
     });
 
-    it('should await for reply messages from the channel', function(done) {
+    it('should await for reply messages from the channel', function(t, done) {
       const pub = Publisher(channel, { replyQueue: 'reply.queue' });
       pub
         .awaitReply()
         .then(function() {
-          channel.consume.should.have.been.calledOnce();
-          channel.consume.should.have.been.calledWith(
-            'reply.queue',
-            sinon.match.func,
-            { noAck: true }
-          );
+          assert.equal(channel.consume.mock.callCount(), 1);
+          const args = channel.consume.mock.calls[0].arguments;
+          assert.ok(args.length >= 3);
+          assert.equal(args[0], 'reply.queue');
+          assert.equal(typeof args[1], 'function');
+          assert.deepEqual(args[2], { noAck: true });
         })
         .asCallback(done);
     });
@@ -173,15 +181,15 @@ describe('On publisher module', function() {
     before(function() {
       // Stub `channel#consume` method and make it call the `consumeReply`
       // callback with a mock `reply` object
-      sinon.stub(channel, 'consume').callsFake((queue, cb) => cb(reply));
+      mock.method(channel, 'consume', (queue, cb) => cb(reply));
     });
 
     afterEach(function() {
-      channel.consume.resetHistory();
+      channel.consume.mock.resetCalls();
     });
 
     it('should call the `repyHandler` callback with a message', function() {
-      const replyHandler = sinon.spy();
+      const replyHandler = mock.fn();
       const pub = Publisher(channel, {
         replyQueue: 'reply.queue',
         replyHandler,
@@ -189,12 +197,14 @@ describe('On publisher module', function() {
       });
 
       pub.awaitReply();
-      replyHandler.should.have.been.calledOnce();
-      replyHandler.should.have.been.calledWith(reply.content.toString());
+      assert.equal(replyHandler.mock.callCount(), 1);
+      assert.deepEqual(replyHandler.mock.calls[0].arguments.slice(0, 1), [
+        reply.content.toString()
+      ]);
     });
 
     it('should ignore messages if `correlationId` does not match', function() {
-      const replyHandler = sinon.spy();
+      const replyHandler = mock.fn();
       const pub = Publisher(channel, {
         replyQueue: 'reply.queue',
         replyHandler,
@@ -202,7 +212,7 @@ describe('On publisher module', function() {
       });
 
       pub.awaitReply();
-      replyHandler.should.not.have.been.called();
+      assert.equal(replyHandler.mock.callCount(), 0);
     });
 
     it('should handle reply messages with no content', function() {
@@ -212,13 +222,13 @@ describe('On publisher module', function() {
 
       // Stub `channel#consume` method and make it call the `consumeReply`
       // callback with a mock `reply` object with no `content` property.
-      sinon.stub(noContentChannel, 'consume').callsFake((queue, cb) =>
+      mock.method(noContentChannel, 'consume', (queue, cb) =>
         cb({
           properties: reply.properties
         })
       );
 
-      const replyHandler = sinon.spy();
+      const replyHandler = mock.fn();
       const pub = Publisher(noContentChannel, {
         replyQueue: 'reply.queue',
         replyHandler,
@@ -226,8 +236,10 @@ describe('On publisher module', function() {
       });
 
       pub.awaitReply();
-      replyHandler.should.have.been.calledOnce();
-      replyHandler.should.have.been.calledWith(undefined);
+      assert.equal(replyHandler.mock.callCount(), 1);
+      assert.deepEqual(replyHandler.mock.calls[0].arguments.slice(0, 1), [
+        undefined
+      ]);
     });
   });
 });

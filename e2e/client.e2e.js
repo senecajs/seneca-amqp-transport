@@ -1,11 +1,7 @@
 'use strict';
 
-const { describe, it, before, after, afterEach } = require('../test/shared');
-
-const chai = require('chai');
-const DirtyChai = require('dirty-chai');
-chai.should();
-chai.use(DirtyChai);
+const { describe, it, before, after, afterEach } = require('node:test');
+const assert = require('node:assert/strict');
 
 const amqp = require('amqplib');
 // Matches docker-compose.yml (npm run services:up).
@@ -36,7 +32,7 @@ describe("A Seneca client with type:'amqp'", function() {
       pin: 'cmd:test,role:client'
     });
 
-  before(function(done) {
+  before(function(t, done) {
     seneca.ready(err => done(err));
   });
 
@@ -78,7 +74,7 @@ describe("A Seneca client with type:'amqp'", function() {
     seneca.close();
   });
 
-  it('should publish a valid message to an AMQP queue after a call to `act()`', function(done) {
+  it('should publish a valid message to an AMQP queue after a call to `act()`', function(t, done) {
     var payload = {
       foo: 'bar',
       life: 42
@@ -87,14 +83,24 @@ describe("A Seneca client with type:'amqp'", function() {
     ch.consume(
       QUEUE_NAME,
       function(message) {
-        message.properties.should.be.an('object');
-        message.properties.should.have.property('correlationId').that.is.ok();
-        message.properties.should.have.property('replyTo').that.is.ok();
+        assert.equal(
+          Object.prototype.toString.call(message.properties),
+          '[object Object]'
+        );
+        assert.ok('correlationId' in message.properties);
+        assert.ok(message.properties.correlationId);
+        assert.ok('replyTo' in message.properties);
+        assert.ok(message.properties.replyTo);
 
         var content = JSON.parse(message.content.toString());
-        content.should.have.property('act').that.is.an('object');
+        assert.ok('act' in content);
+        assert.equal(
+          Object.prototype.toString.call(content.act),
+          '[object Object]'
+        );
         // Seneca 4 adds a `custom$` property; compare without $-suffixed keys.
-        seneca.util.clean(content.act).should.eql(
+        assert.deepEqual(
+          seneca.util.clean(content.act),
           Object.assign(
             {
               cmd: 'test',
@@ -111,7 +117,7 @@ describe("A Seneca client with type:'amqp'", function() {
     client.act('cmd:test,role:client', payload);
   });
 
-  it('should call the `act()` callback when replying', function(done) {
+  it('should call the `act()` callback when replying', function(t, done) {
     var utils = seneca.export('transport/utils');
     var payload = {
       foo: 'bar',
@@ -145,7 +151,7 @@ describe("A Seneca client with type:'amqp'", function() {
         return done(err);
       }
 
-      res.should.eql(respose);
+      assert.deepEqual(res, respose);
       return done();
     });
   });

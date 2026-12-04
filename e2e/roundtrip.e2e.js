@@ -1,11 +1,7 @@
 'use strict';
 
-const { describe, it, before, after } = require('../test/shared');
-
-const chai = require('chai');
-const DirtyChai = require('dirty-chai');
-chai.should();
-chai.use(DirtyChai);
+const { describe, it, before, after } = require('node:test');
+const assert = require('node:assert/strict');
 
 const Seneca = require('seneca');
 
@@ -50,7 +46,10 @@ describe("A Seneca client and listener with type:'amqp'", function() {
     return Promise.all(
       xs.map(x => client.post('role:e2e,cmd:echo', { x }))
     ).then(outs => {
-      outs.map(out => out.x).should.eql(xs);
+      assert.deepEqual(
+        outs.map(out => out.x),
+        xs
+      );
     });
   });
 
@@ -60,8 +59,8 @@ describe("A Seneca client and listener with type:'amqp'", function() {
         throw new Error('the act should have failed');
       },
       err => {
-        err.code.should.equal('e2e_failed');
-        err.message.should.contain('e2e failure 1');
+        assert.equal(err.code, 'e2e_failed');
+        assert.ok(err.message.includes('e2e failure 1'));
       }
     );
   });
@@ -69,6 +68,6 @@ describe("A Seneca client and listener with type:'amqp'", function() {
   it('should keep listening after a remote action error', function() {
     return client
       .post('role:e2e,cmd:echo', { x: 2 })
-      .then(out => out.x.should.equal(2));
+      .then(out => assert.equal(out.x, 2));
   });
 });

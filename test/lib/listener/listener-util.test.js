@@ -1,9 +1,7 @@
 'use strict';
 
-const { describe, it } = require('../../shared');
-
-const chai = require('chai');
-chai.should();
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
 
 const amqputil = require('../../../lib/listener/listener-util');
 
@@ -22,7 +20,7 @@ describe('On listener-util module', function() {
       };
 
       var queue = amqputil.resolveListenQueue(pin);
-      queue.should.equal('role:entity.cmd:save');
+      assert.equal(queue, 'role:entity.cmd:save');
     });
 
     it('should resolve pins with arrays of commands', function() {
@@ -32,7 +30,7 @@ describe('On listener-util module', function() {
       };
 
       var queue = amqputil.resolveListenQueue(pin);
-      queue.should.equal('role:entity.cmd:save_read_delete');
+      assert.equal(queue, 'role:entity.cmd:save_read_delete');
     });
 
     it('should resolve multiple pins', function() {
@@ -51,7 +49,7 @@ describe('On listener-util module', function() {
       ];
 
       var queue = amqputil.resolveListenQueue(pins);
-      queue.should.equal('role:entity.cmd:save_read_delete_list.foo:any');
+      assert.equal(queue, 'role:entity.cmd:save_read_delete_list.foo:any');
     });
 
     it('should resolve multiple pins by honoring custom prefix and separator', function() {
@@ -75,7 +73,7 @@ describe('On listener-util module', function() {
       };
 
       var queue = amqputil.resolveListenQueue(pins, options);
-      queue.should.equal('seneca_role:entity_cmd:save_list_foo:any');
+      assert.equal(queue, 'seneca_role:entity_cmd:save_list_foo:any');
     });
 
     it('should resolve numeric and boolean pins', function() {
@@ -91,7 +89,7 @@ describe('On listener-util module', function() {
       ];
 
       var queue = amqputil.resolveListenQueue(pins);
-      queue.should.equal('remote:1.local:33.3.cmd:act.fatal:true');
+      assert.equal(queue, 'remote:1.local:33.3.cmd:act.fatal:true');
     });
   });
 
@@ -130,14 +128,15 @@ describe('On listener-util module', function() {
       ];
 
       var topics = amqputil.resolveListenTopics(pins);
-      topics.should.include.members([
+      assert.ok(Array.isArray(topics));
+      [
         'cmd.save.role.entity',
         'cmd.list.role.entity',
         'foo.*',
         'remote.1',
         'cmd.log.info.true.prefix.1',
         'cmd.update.method.GET.remote.1.role.entity.version.v1[:dot:]0[:dot:]0'
-      ]);
+      ].forEach(topic => assert.ok(topics.includes(topic), topic));
     });
   });
 });
