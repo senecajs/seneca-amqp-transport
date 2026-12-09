@@ -82,8 +82,7 @@ describe("A Seneca listener with type:'amqp'", function() {
   });
 
   it('should declare a new properly named queue in the broker', function(t, done) {
-    ch
-      .checkQueue(QUEUE_NAME)
+    ch.checkQueue(QUEUE_NAME)
       .then(function(ok) {
         assert.equal(ok.queue, QUEUE_NAME);
       })
