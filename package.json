@@ -57,11 +57,9 @@
   "dependencies": {
     "@seneca/transport": "^9.0.0",
     "amqplib": "^2.2.0",
-    "amqpuri": "^2.0.1",
     "bluebird": "^3.5.1",
     "jsonic": "^0.3.0",
-    "lodash": "^4.17.10",
-    "uuid": "^3.2.1"
+    "lodash": "^4.17.10"
   },
   "devDependencies": {
     "eslint": "^5.0.0",
