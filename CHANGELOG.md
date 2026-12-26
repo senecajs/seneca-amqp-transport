@@ -28,6 +28,10 @@ part of this release.
 * amqplib upgraded from 0.5 to 2: RabbitMQ 4.1 and later reject the 4096
   byte `frame_max` of amqplib 0.5. Native amqplib promises are wrapped
   where bluebird helpers are used.
+* The dependencies `amqpuri` and `uuid` are removed. The plugin builds the
+  connection URI itself, with the same result, and ids come from
+  `crypto.randomUUID` of Node.js. This removes the packages with the
+  advisories GHSA-p6mc-m468-83gw and GHSA-w5hq-g745-h8pq.
 * Behaviour change: an explicit `url` connection setting is now used as
   given; previously the `host` that Seneca core adds to every connection
   config took precedence and the url was ignored.
